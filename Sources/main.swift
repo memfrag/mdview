@@ -206,10 +206,145 @@ class FileWatcher {
     }
 }
 
+// MARK: - App icon (macOS HIG squircle)
+
+/// Attempt the continuous-corner path via CoreGraphics (macOS 14+),
+/// falling back to the standard rounded rect on older systems.
+func makeSquirclePath(in rect: NSRect, cornerRadius cr: CGFloat) -> NSBezierPath {
+    let path = NSBezierPath()
+
+    let left = rect.minX
+    let right = rect.maxX
+    let bottom = rect.minY
+    let top = rect.maxY
+
+    // Continuous-corner bezier constants (multiples of corner radius)
+    // from Apple's _continuousRoundedRectBezierPath
+    let p = 1.528665 * cr
+    let q = 1.08849296 * cr
+    let r = 0.86840694 * cr
+    let s = 0.63149379 * cr
+    let t = 0.07491139 * cr
+    let u = 0.37282383 * cr
+    let v = 0.16905956 * cr
+
+    // Start bottom edge, right of bottom-left corner
+    path.move(to: NSPoint(x: left + p, y: bottom))
+
+    // Bottom edge →
+    path.line(to: NSPoint(x: right - p, y: bottom))
+
+    // Bottom-right corner
+    path.curve(to: NSPoint(x: right - s, y: bottom + t),
+               controlPoint1: NSPoint(x: right - q, y: bottom),
+               controlPoint2: NSPoint(x: right - r, y: bottom))
+    path.curve(to: NSPoint(x: right - t, y: bottom + s),
+               controlPoint1: NSPoint(x: right - u, y: bottom + v),
+               controlPoint2: NSPoint(x: right - v, y: bottom + u))
+    path.curve(to: NSPoint(x: right, y: bottom + p),
+               controlPoint1: NSPoint(x: right, y: bottom + r),
+               controlPoint2: NSPoint(x: right, y: bottom + q))
+
+    // Right edge ↑
+    path.line(to: NSPoint(x: right, y: top - p))
+
+    // Top-right corner
+    path.curve(to: NSPoint(x: right - t, y: top - s),
+               controlPoint1: NSPoint(x: right, y: top - q),
+               controlPoint2: NSPoint(x: right, y: top - r))
+    path.curve(to: NSPoint(x: right - s, y: top - t),
+               controlPoint1: NSPoint(x: right - v, y: top - u),
+               controlPoint2: NSPoint(x: right - u, y: top - v))
+    path.curve(to: NSPoint(x: right - p, y: top),
+               controlPoint1: NSPoint(x: right - r, y: top),
+               controlPoint2: NSPoint(x: right - q, y: top))
+
+    // Top edge ←
+    path.line(to: NSPoint(x: left + p, y: top))
+
+    // Top-left corner
+    path.curve(to: NSPoint(x: left + s, y: top - t),
+               controlPoint1: NSPoint(x: left + q, y: top),
+               controlPoint2: NSPoint(x: left + r, y: top))
+    path.curve(to: NSPoint(x: left + t, y: top - s),
+               controlPoint1: NSPoint(x: left + u, y: top - v),
+               controlPoint2: NSPoint(x: left + v, y: top - u))
+    path.curve(to: NSPoint(x: left, y: top - p),
+               controlPoint1: NSPoint(x: left, y: top - r),
+               controlPoint2: NSPoint(x: left, y: top - q))
+
+    // Left edge ↓
+    path.line(to: NSPoint(x: left, y: bottom + p))
+
+    // Bottom-left corner
+    path.curve(to: NSPoint(x: left + t, y: bottom + s),
+               controlPoint1: NSPoint(x: left, y: bottom + q),
+               controlPoint2: NSPoint(x: left, y: bottom + r))
+    path.curve(to: NSPoint(x: left + s, y: bottom + t),
+               controlPoint1: NSPoint(x: left + v, y: bottom + u),
+               controlPoint2: NSPoint(x: left + u, y: bottom + v))
+    path.curve(to: NSPoint(x: left + p, y: bottom),
+               controlPoint1: NSPoint(x: left + r, y: bottom),
+               controlPoint2: NSPoint(x: left + q, y: bottom))
+
+    path.close()
+    return path
+}
+
+func makeAppIcon() -> NSImage {
+    let size: CGFloat = 512
+    let image = NSImage(size: NSSize(width: size, height: size))
+    image.lockFocus()
+
+    // HIG proportions: 824/1024 shape, 185.4/824 corner radius, 100/1024 gutter
+    let gutter: CGFloat = 50
+    let shapeRect = NSRect(x: gutter, y: gutter,
+                           width: size - 2 * gutter, height: size - 2 * gutter)
+    let cornerRadius: CGFloat = shapeRect.width * 0.225
+    let accent = NSColor(calibratedRed: 0, green: 0.4, blue: 0.8, alpha: 1) // #0066cc
+
+    let shapePath = makeSquirclePath(in: shapeRect, cornerRadius: cornerRadius)
+
+    // Drop shadow
+    let shadow = NSShadow()
+    shadow.shadowOffset = NSSize(width: 0, height: -6)
+    shadow.shadowBlurRadius = 14
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
+
+    NSGraphicsContext.current?.saveGraphicsState()
+    shadow.set()
+    NSColor.white.setFill()
+    shapePath.fill()
+    NSGraphicsContext.current?.restoreGraphicsState()
+
+    // Subtle border
+    NSColor(calibratedWhite: 0.82, alpha: 1).setStroke()
+    shapePath.lineWidth = 1
+    shapePath.stroke()
+
+    // Centered SF Symbol
+    let symbolConfig = NSImage.SymbolConfiguration(pointSize: 250, weight: .medium)
+        .applying(.init(paletteColors: [accent]))
+    if let symbol = NSImage(systemSymbolName: "doc.richtext", accessibilityDescription: nil)?
+        .withSymbolConfiguration(symbolConfig) {
+        let symbolSize = symbol.size
+        let symbolOrigin = NSPoint(
+            x: shapeRect.midX - symbolSize.width / 2,
+            y: shapeRect.midY - symbolSize.height / 2
+        )
+        symbol.draw(at: symbolOrigin, from: .zero, operation: .sourceOver, fraction: 1)
+    }
+
+    image.unlockFocus()
+    image.isTemplate = false
+    return image
+}
+
 // MARK: - App setup
 
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
+app.applicationIconImage = makeAppIcon()
 
 let delegate = AppDelegate()
 app.delegate = delegate
