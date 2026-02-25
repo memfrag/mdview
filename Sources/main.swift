@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import WebKit
 
 // MARK: - Argument parsing
@@ -73,6 +74,53 @@ class ToolbarDelegate: NSObject, NSToolbarDelegate {
               let markdown = String(data: data, encoding: .utf8) else { return }
         let html = buildHTML(markdown: markdown, title: fileURL.lastPathComponent)
         webView.loadHTMLString(html, baseURL: nil)
+    }
+
+    @objc func exportPDF() {
+        let savedAppearance = webView.appearance
+        webView.appearance = NSAppearance(named: .aqua)
+
+        // Let WebKit repaint with the forced light appearance
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            guard let self else { return }
+            let config = WKPDFConfiguration()
+            self.webView.createPDF(configuration: config) { result in
+                DispatchQueue.main.async {
+                    self.webView.appearance = savedAppearance
+                }
+                switch result {
+                case .success(let data):
+                    let panel = NSSavePanel()
+                    let baseName = self.fileURL.deletingPathExtension().lastPathComponent
+                    panel.nameFieldStringValue = "\(baseName).pdf"
+                    panel.allowedContentTypes = [UTType.pdf]
+                    guard let win = self.webView.window else { return }
+                    panel.beginSheetModal(for: win) { response in
+                        guard response == .OK, let url = panel.url else { return }
+                        do {
+                            try data.write(to: url)
+                        } catch {
+                            let alert = NSAlert()
+                            alert.messageText = "Failed to save PDF"
+                            alert.informativeText = error.localizedDescription
+                            alert.runModal()
+                        }
+                    }
+                case .failure(let error):
+                    let alert = NSAlert()
+                    alert.messageText = "Failed to create PDF"
+                    alert.informativeText = error.localizedDescription
+                    alert.runModal()
+                }
+            }
+        }
+    }
+
+    @objc func printDocument() {
+        let printInfo = NSPrintInfo.shared
+        let operation = webView.printOperation(with: printInfo)
+        guard let win = webView.window else { return }
+        operation.runModal(for: win, delegate: nil, didRun: nil, contextInfo: nil)
     }
 }
 
@@ -216,6 +264,17 @@ let appMenu = NSMenu()
 appMenu.addItem(withTitle: "Quit mdview", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 appMenuItem.submenu = appMenu
 mainMenu.addItem(appMenuItem)
+
+let fileMenuItem = NSMenuItem()
+let fileMenu = NSMenu(title: "File")
+let exportMenuItem = NSMenuItem(title: "Export as PDF…", action: #selector(ToolbarDelegate.exportPDF), keyEquivalent: "e")
+exportMenuItem.target = toolbarDelegate
+fileMenu.addItem(exportMenuItem)
+let printMenuItem = NSMenuItem(title: "Print…", action: #selector(ToolbarDelegate.printDocument), keyEquivalent: "p")
+printMenuItem.target = toolbarDelegate
+fileMenu.addItem(printMenuItem)
+fileMenuItem.submenu = fileMenu
+mainMenu.addItem(fileMenuItem)
 
 let viewMenuItem = NSMenuItem()
 let viewMenu = NSMenu(title: "View")

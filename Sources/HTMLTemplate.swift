@@ -334,6 +334,26 @@ func buildHTML(markdown: String, title: String) -> String {
         border-width: 0 1.5px 1.5px 0;
         transform: translate(-50%, -55%) rotate(45deg);
     }
+    @media print {
+        :root {
+            --bg: #ffffff;
+            --fg: #1d1d1f;
+            --fg-secondary: #6e6e73;
+            --link: #0066cc;
+            --border: #d2d2d7;
+            --code-bg: #f5f5f7;
+            --code-fg: #1d1d1f;
+            --blockquote-border: #0066cc;
+            --blockquote-bg: #f5f5f7;
+            --table-header-bg: #f5f5f7;
+            --table-border: #d2d2d7;
+        }
+        body { padding: 0; }
+        .copy-btn { display: none !important; }
+        #link-preview { display: none !important; }
+        pre, li, blockquote { break-inside: avoid; }
+        h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+    }
     </style>
     <style>
     @media (prefers-color-scheme: light) {
