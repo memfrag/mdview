@@ -76,6 +76,20 @@ class ToolbarDelegate: NSObject, NSToolbarDelegate {
     }
 }
 
+// MARK: - WebView subclass (pass edge hits through for resize cursor)
+
+class EdgePassthroughWebView: WKWebView {
+    private let edgeMargin: CGFloat = 5
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let inset = bounds.insetBy(dx: edgeMargin, dy: edgeMargin)
+        if !inset.contains(point) {
+            return nil
+        }
+        return super.hitTest(point)
+    }
+}
+
 // MARK: - Navigation delegate (open links in system browser)
 
 class NavigationDelegate: NSObject, WKNavigationDelegate {
@@ -167,7 +181,7 @@ window.minSize = NSSize(width: 400, height: 300)
 
 // MARK: - WebView
 
-let webView = WKWebView(frame: window.contentView!.bounds)
+let webView = EdgePassthroughWebView(frame: window.contentView!.bounds)
 webView.autoresizingMask = [.width, .height]
 webView.underPageBackgroundColor = .clear
 let navigationDelegate = NavigationDelegate()
