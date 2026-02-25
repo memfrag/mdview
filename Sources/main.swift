@@ -169,6 +169,7 @@ window.minSize = NSSize(width: 400, height: 300)
 
 let webView = WKWebView(frame: window.contentView!.bounds)
 webView.autoresizingMask = [.width, .height]
+webView.underPageBackgroundColor = .clear
 let navigationDelegate = NavigationDelegate()
 webView.navigationDelegate = navigationDelegate
 window.contentView!.addSubview(webView)
