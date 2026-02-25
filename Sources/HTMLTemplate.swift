@@ -379,6 +379,14 @@ func buildHTML(markdown: String, title: String) -> String {
             pre.appendChild(btn);
         });
 
+        document.body.addEventListener('click', function(e) {
+            var a = e.target.closest('a[href]');
+            if (a && /^https?:/.test(a.href)) {
+                e.preventDefault();
+                window.location.href = a.href;
+            }
+        });
+
         var linkPreview = document.createElement('div');
         linkPreview.id = 'link-preview';
         document.body.appendChild(linkPreview);

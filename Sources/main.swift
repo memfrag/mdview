@@ -76,6 +76,20 @@ class ToolbarDelegate: NSObject, NSToolbarDelegate {
     }
 }
 
+// MARK: - Navigation delegate (open links in system browser)
+
+class NavigationDelegate: NSObject, WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = navigationAction.request.url, let scheme = url.scheme,
+           scheme == "http" || scheme == "https" {
+            NSWorkspace.shared.open(url)
+            decisionHandler(.cancel)
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+}
+
 // MARK: - File watcher
 
 class FileWatcher {
@@ -155,6 +169,8 @@ window.minSize = NSSize(width: 400, height: 300)
 
 let webView = WKWebView(frame: window.contentView!.bounds)
 webView.autoresizingMask = [.width, .height]
+let navigationDelegate = NavigationDelegate()
+webView.navigationDelegate = navigationDelegate
 window.contentView!.addSubview(webView)
 
 let html = buildHTML(markdown: markdown, title: filename)
@@ -174,6 +190,7 @@ let fileWatcher = FileWatcher(path: resolvedURL.path) {
     toolbarDelegate.reloadFile()
 }
 _ = fileWatcher // retain for app lifetime
+_ = navigationDelegate
 
 // MARK: - Main menu (for keyboard shortcuts)
 
