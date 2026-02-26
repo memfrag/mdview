@@ -22,6 +22,12 @@ def fibonacci(n):
     return a
 ```
 
+## Longer Text
+
+The history of computing is filled with moments where simple ideas led to profound consequences. When Tim Berners-Lee proposed the World Wide Web in 1989, it was meant as a way for physicists at CERN to share documents more easily. Nobody anticipated that this modest hypertext system would reshape commerce, communication, and culture within a single generation. The browser, once a tool for reading academic papers, became the platform on which much of modern life now runs.
+
+Software development itself has undergone similar quiet revolutions. The shift from waterfall to agile, the rise of open source, the move to cloud infrastructure — each felt incremental at the time but fundamentally changed how teams build and ship products. Today a solo developer with a laptop can deploy a service to millions of users in an afternoon, something that would have required a dedicated operations team and a rack of servers just fifteen years ago.
+
 ## Lists
 
 - First item
@@ -39,12 +45,6 @@ def fibonacci(n):
 - [x] Build the project
 - [x] Create test file
 - [ ] Try dark mode
-
-## Longer Text
-
-The history of computing is filled with moments where simple ideas led to profound consequences. When Tim Berners-Lee proposed the World Wide Web in 1989, it was meant as a way for physicists at CERN to share documents more easily. Nobody anticipated that this modest hypertext system would reshape commerce, communication, and culture within a single generation. The browser, once a tool for reading academic papers, became the platform on which much of modern life now runs.
-
-Software development itself has undergone similar quiet revolutions. The shift from waterfall to agile, the rise of open source, the move to cloud infrastructure — each felt incremental at the time but fundamentally changed how teams build and ship products. Today a solo developer with a laptop can deploy a service to millions of users in an afternoon, something that would have required a dedicated operations team and a rack of servers just fifteen years ago.
 
 ## Blockquote
 
