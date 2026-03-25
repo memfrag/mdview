@@ -1,5 +1,3 @@
-import Foundation
-
 /// Escape a string for safe embedding inside a JS template literal (backtick string).
 private func escapeForJSTemplateLiteral(_ s: String) -> String {
     var result = s
@@ -8,38 +6,6 @@ private func escapeForJSTemplateLiteral(_ s: String) -> String {
     result = result.replacingOccurrences(of: "${", with: "\\${")
     return result
 }
-
-private let markedJS: String = {
-    guard let url = Bundle.module.url(forResource: "marked.min", withExtension: "js"),
-          let js = try? String(contentsOf: url, encoding: .utf8) else {
-        fatalError("marked.min.js not found in bundle")
-    }
-    return js
-}()
-
-private let highlightJS: String = {
-    guard let url = Bundle.module.url(forResource: "highlight.min", withExtension: "js"),
-          let js = try? String(contentsOf: url, encoding: .utf8) else {
-        fatalError("highlight.min.js not found in bundle")
-    }
-    return js
-}()
-
-private let highlightLightCSS: String = {
-    guard let url = Bundle.module.url(forResource: "github.min", withExtension: "css"),
-          let css = try? String(contentsOf: url, encoding: .utf8) else {
-        fatalError("github.min.css not found in bundle")
-    }
-    return css
-}()
-
-private let highlightDarkCSS: String = {
-    guard let url = Bundle.module.url(forResource: "github-dark.min", withExtension: "css"),
-          let css = try? String(contentsOf: url, encoding: .utf8) else {
-        fatalError("github-dark.min.css not found in bundle")
-    }
-    return css
-}()
 
 func buildHTML(markdown: String, title: String) -> String {
     let escapedMarkdown = escapeForJSTemplateLiteral(markdown)

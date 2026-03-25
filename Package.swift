@@ -11,11 +11,11 @@ let package = Package(
         .executableTarget(
             name: "mdview",
             path: "Sources",
-            resources: [
-                .copy("marked.min.js"),
-                .copy("highlight.min.js"),
-                .copy("github.min.css"),
-                .copy("github-dark.min.css")
+            exclude: [
+                "marked.min.js",
+                "highlight.min.js",
+                "github.min.css",
+                "github-dark.min.css"
             ],
             linkerSettings: [
                 .linkedFramework("WebKit")
