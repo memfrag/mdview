@@ -38,35 +38,83 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 // MARK: - Toolbar
 
+private let backItemIdentifier = NSToolbarItem.Identifier("back")
+private let forwardItemIdentifier = NSToolbarItem.Identifier("forward")
 private let reloadItemIdentifier = NSToolbarItem.Identifier("reload")
 
-class ToolbarDelegate: NSObject, NSToolbarDelegate {
+class ToolbarDelegate: NSObject, NSToolbarDelegate, WKScriptMessageHandler {
     let fileURL: URL
     let webView: WKWebView
+    var backItem: NSToolbarItem?
+    var forwardItem: NSToolbarItem?
 
     init(fileURL: URL, webView: WKWebView) {
         self.fileURL = fileURL
         self.webView = webView
+        super.init()
+        webView.configuration.userContentController.add(self, name: "navState")
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let dict = message.body as? [String: Bool] else { return }
+        backItem?.isEnabled = dict["canGoBack"] ?? false
+        forwardItem?.isEnabled = dict["canGoForward"] ?? false
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace, reloadItemIdentifier]
+        [backItemIdentifier, forwardItemIdentifier, .flexibleSpace, reloadItemIdentifier]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [reloadItemIdentifier, .flexibleSpace]
+        [backItemIdentifier, forwardItemIdentifier, reloadItemIdentifier, .flexibleSpace]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        guard itemIdentifier == reloadItemIdentifier else { return nil }
-        let item = NSToolbarItem(itemIdentifier: reloadItemIdentifier)
-        item.label = "Reload"
-        item.toolTip = "Reload markdown file"
-        item.isBordered = false
-        item.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Reload")
-        item.target = self
-        item.action = #selector(reloadFile)
-        return item
+        switch itemIdentifier {
+        case backItemIdentifier:
+            let item = NSToolbarItem(itemIdentifier: backItemIdentifier)
+            item.label = "Back"
+            item.toolTip = "Go back"
+            item.isBordered = false
+            item.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Back")
+            item.target = self
+            item.action = #selector(goBack)
+            item.autovalidates = false
+            item.isEnabled = false
+            backItem = item
+            return item
+        case forwardItemIdentifier:
+            let item = NSToolbarItem(itemIdentifier: forwardItemIdentifier)
+            item.label = "Forward"
+            item.toolTip = "Go forward"
+            item.isBordered = false
+            item.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: "Forward")
+            item.target = self
+            item.action = #selector(goForward)
+            item.autovalidates = false
+            item.isEnabled = false
+            forwardItem = item
+            return item
+        case reloadItemIdentifier:
+            let item = NSToolbarItem(itemIdentifier: reloadItemIdentifier)
+            item.label = "Reload"
+            item.toolTip = "Reload markdown file"
+            item.isBordered = false
+            item.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Reload")
+            item.target = self
+            item.action = #selector(reloadFile)
+            return item
+        default:
+            return nil
+        }
+    }
+
+    @objc func goBack() {
+        webView.evaluateJavaScript("window._goBack()", completionHandler: nil)
+    }
+
+    @objc func goForward() {
+        webView.evaluateJavaScript("window._goForward()", completionHandler: nil)
     }
 
     @objc func reloadFile() {
@@ -413,6 +461,13 @@ mainMenu.addItem(fileMenuItem)
 
 let viewMenuItem = NSMenuItem()
 let viewMenu = NSMenu(title: "View")
+let backMenuItem = NSMenuItem(title: "Back", action: #selector(ToolbarDelegate.goBack), keyEquivalent: "[")
+backMenuItem.target = toolbarDelegate
+viewMenu.addItem(backMenuItem)
+let forwardMenuItem = NSMenuItem(title: "Forward", action: #selector(ToolbarDelegate.goForward), keyEquivalent: "]")
+forwardMenuItem.target = toolbarDelegate
+viewMenu.addItem(forwardMenuItem)
+viewMenu.addItem(.separator())
 let reloadMenuItem = NSMenuItem(title: "Reload", action: #selector(ToolbarDelegate.reloadFile), keyEquivalent: "r")
 reloadMenuItem.target = toolbarDelegate
 viewMenu.addItem(reloadMenuItem)

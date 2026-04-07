@@ -338,9 +338,19 @@ func buildHTML(markdown: String, title: String) -> String {
     <script>
     (function() {
         const md = `\(escapedMarkdown)`;
+        const renderer = new marked.Renderer();
+        renderer.heading = function({ tokens, depth }) {
+            const text = this.parser.parseInline(tokens);
+            const raw = text.replace(/<[^>]+>/g, '');
+            const slug = raw.toLowerCase().trim()
+                .replace(/[^\\w\\s-]/g, '')
+                .replace(/\\s+/g, '-');
+            return '<h' + depth + ' id="' + slug + '">' + text + '</h' + depth + '>';
+        };
         marked.setOptions({
             gfm: true,
-            breaks: false
+            breaks: false,
+            renderer: renderer
         });
         document.getElementById('content').innerHTML = marked.parse(md);
         hljs.highlightAll();
@@ -365,11 +375,55 @@ func buildHTML(markdown: String, title: String) -> String {
             pre.appendChild(btn);
         });
 
+        var scrollHistory = [];
+        var scrollHistoryIndex = -1;
+
+        function postNavState() {
+            window.webkit.messageHandlers.navState.postMessage({
+                canGoBack: scrollHistoryIndex > 0,
+                canGoForward: scrollHistoryIndex < scrollHistory.length - 1
+            });
+        }
+
+        window._goBack = function() {
+            if (scrollHistoryIndex > 0) {
+                scrollHistoryIndex--;
+                window.scrollTo(0, scrollHistory[scrollHistoryIndex]);
+                postNavState();
+            }
+        };
+        window._goForward = function() {
+            if (scrollHistoryIndex < scrollHistory.length - 1) {
+                scrollHistoryIndex++;
+                window.scrollTo(0, scrollHistory[scrollHistoryIndex]);
+                postNavState();
+            }
+        };
+
         document.body.addEventListener('click', function(e) {
             var a = e.target.closest('a[href]');
-            if (a && /^https?:/.test(a.href)) {
+            if (!a) return;
+            if (/^https?:/.test(a.href)) {
                 e.preventDefault();
                 window.location.href = a.href;
+                return;
+            }
+            var hash = a.getAttribute('href');
+            if (hash && hash.charAt(0) === '#') {
+                var target = document.getElementById(hash.substring(1));
+                if (target) {
+                    e.preventDefault();
+                    scrollHistory.splice(scrollHistoryIndex + 1);
+                    scrollHistory.push(window.scrollY);
+                    scrollHistoryIndex++;
+                    target.scrollIntoView({ behavior: 'smooth' });
+                    setTimeout(function() {
+                        scrollHistory.splice(scrollHistoryIndex + 1);
+                        scrollHistory.push(window.scrollY);
+                        scrollHistoryIndex++;
+                        postNavState();
+                    }, 500);
+                }
             }
         });
 
